@@ -88,6 +88,12 @@ describe('parseCliArgs', () => {
     expect(result.screenshotQuality).toBe(75);
   });
 
+  it('parses --channel in both forms', () => {
+    expect(parseCliArgs(['--channel', 'chrome', 'example.com']).channel).toBe('chrome');
+    expect(parseCliArgs(['--channel=msedge', 'example.com']).channel).toBe('msedge');
+    expect(parseCliArgs(['example.com']).channel).toBeUndefined();
+  });
+
   it('leaves viewport unset by default', () => {
     const result = parseCliArgs(['example.com']);
     expect(result.viewportSize).toBeUndefined();

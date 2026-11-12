@@ -77,6 +77,8 @@ ai-ready-pw-codegen <URL> [options]
   --max-actions <N>    Stop after N actions
   --output-dir <path>  Output directory (default: ./recordings)
   --viewport-size=W,H  Fixed viewport size (default: maximized window, viewport fits the screen)
+  --channel <name>     Use an installed browser: chrome, msedge, chrome-beta, ... (default: Playwright Chromium,
+                       falling back to installed Chrome, then Edge, if it is not downloaded)
   --jpeg [quality]     JPEG screenshot quality (default: 80). JPEG is the default format; use --no-screenshots to disable
 ```
 
@@ -180,7 +182,7 @@ See [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) and [docs/TEST_GUIDE.md](docs/TES
 5. Writes each action to `actions.jsonl`/`snapshots.jsonl` immediately — a crash costs at most the last action, not the session
 6. On browser close: generates `SESSION.md`, copies the docs and archives everything into `.zip`
 
-Uses Playwright internal API (underscore-prefixed). Works with Playwright `^1.59.1` (verified on 1.59.1 and 1.63.0). If the recorder is started inside a project that has its own `playwright`, that version is used — together with the browsers already installed for it, so nothing is downloaded or changed. Otherwise the bundled Playwright is used. If Chromium is missing, run `npx playwright@<version> install chromium` with the version printed in the error.
+Uses Playwright internal API (underscore-prefixed). Works with Playwright `^1.59.1` (verified on 1.59.1 and 1.63.0). If the recorder is started inside a project that has its own `playwright`, that version is used — together with the browsers already installed for it, so nothing is downloaded or changed. Otherwise the bundled Playwright is used. If Chromium for that version is not downloaded, the installed Google Chrome is used instead (then Microsoft Edge); pass `--channel chrome` / `--channel msedge` to always use an installed browser. If none is found, run `npx playwright@<version> install chromium` with the version printed in the error.
 
 With Playwright ≥1.63 only one recorder UI can be attached to a browser context, so the separate Inspector window is not opened — use the in-page recorder toolbar; every action is still printed to the console.
 
@@ -188,7 +190,7 @@ With Playwright ≥1.63 only one recorder UI can be attached to a browser contex
 
 | Problem | Fix |
 |---------|-----|
-| `Chromium for Playwright X.Y.Z is not installed` | Run the printed `npx playwright@X.Y.Z install chromium` — each Playwright version needs its own browser build, so a plain `npx playwright install` in another project may install a different one |
+| `Chromium for Playwright X.Y.Z is not installed, and neither Google Chrome nor Microsoft Edge was found` | Install Google Chrome, or run the printed `npx playwright@X.Y.Z install chromium` — each Playwright version needs its own browser build, so a plain `npx playwright install` in another project may install a different one |
 | `Playwright internal API _enableRecorder is not available` | The project's Playwright is older than 1.59.1 — update it, or run the recorder outside that project to use the bundled version |
 | Browser window doesn't fit the screen (e.g. over RDP) | Don't pass `--viewport-size` — by default the window is maximized and fits any screen. With a fixed size, pick one that fits, e.g. `--viewport-size=1024,640` |
 | No Inspector window | Expected with Playwright ≥1.63 — use the in-page recorder toolbar |

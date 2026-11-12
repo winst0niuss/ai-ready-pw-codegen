@@ -9,6 +9,7 @@ import { writeAnalysisPrompt } from './utils/analysis-prompt';
 import { RecorderOptions } from './types';
 import { parseAndValidateUrl, parseCliArgs } from './utils/cli-parsers';
 import { loadPlaywright, supportsInspectorWithApi } from './utils/playwright-loader';
+import { launchBrowser, isMissingExecutable } from './utils/browser-launcher';
 
 const FINALIZE_TIMEOUT_MS = 10000;
 
@@ -24,6 +25,7 @@ function printUsage() {
   console.log('  --max-actions <N>    Stop after N actions');
   console.log('  --output-dir <path>  Output directory (default: ./recordings)');
   console.log('  --viewport-size=W,H  Fixed viewport size (default: maximized window, viewport fits the screen)');
+  console.log('  --channel <name>     Use an installed browser: chrome, msedge, chrome-beta, ... (default: Playwright Chromium,\n                       falling back to installed Chrome, then Edge, if it is not downloaded)');
   console.log('  --jpeg [quality]     Screenshot quality for JPEG (default: 80); JPEG is the default format');
   console.log('  --help, -h           Show this help');
   console.log('  --version, -v        Show version');
@@ -102,16 +104,27 @@ async function main() {
 
   let browser: Browser;
   try {
-    // Без фиксированного viewport окно разворачивается на весь экран: так оно влезает
-    // в любой экран, включая RDP с масштабированием Windows
-    browser = await playwright.chromium.launch({
-      headless: false,
+    const launched = await launchBrowser(playwright.chromium, {
+      channel: parsedArgs.channel,
+      // Без фиксированного viewport окно разворачивается на весь экран: так оно влезает
+      // в любой экран, включая RDP с масштабированием Windows
       ...(!options.viewport && { args: ['--start-maximized'] }),
     });
+    browser = launched.browser;
+    if (launched.channel && !parsedArgs.channel) {
+      console.log(`ℹ️  Chromium for Playwright ${pwVersion} is not downloaded — using the installed browser (channel: ${launched.channel})`);
+    } else if (launched.channel) {
+      console.log(`🌍 Browser channel: ${launched.channel}`);
+    }
   } catch (err) {
+    if (parsedArgs.channel) {
+      const reason = err instanceof Error ? err.message.split('\n')[0] : String(err);
+      console.error(`❌ Failed to launch browser channel "${parsedArgs.channel}": ${reason}`);
+      process.exit(1);
+    }
     // Each Playwright version expects its own Chromium revision
-    if (err instanceof Error && err.message.includes("Executable doesn't exist")) {
-      console.error(`❌ Chromium for Playwright ${pwVersion} is not installed. Run:`);
+    if (isMissingExecutable(err)) {
+      console.error(`❌ Chromium for Playwright ${pwVersion} is not installed, and neither Google Chrome nor Microsoft Edge was found. Run:`);
       console.error(`   npx playwright@${pwVersion} install chromium`);
       process.exit(1);
     }

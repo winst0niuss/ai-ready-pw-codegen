@@ -30,6 +30,7 @@ Release: `bin` → `dist/main.js`, `prepublishOnly` builds. User-visible changes
 
 - Actions come from the **internal** `context._enableRecorder(..., { actionAdded, actionUpdated })` API with `recorderMode: 'api'`. It is untyped — accessed via `(context as any)`.
 - **Playwright is loaded at runtime** through `utils/playwright-loader.ts`: the `playwright` from the user's cwd project is preferred (so its installed browsers match), falling back to the bundled one. Import `playwright` only as `import type`; never import it for values directly.
+- **Browser launch** (`utils/browser-launcher.ts`): `--channel` launches only that installed browser; otherwise Playwright's Chromium, and if it is not downloaded for the loaded version — installed Chrome, then Edge.
 - **Version differences** (supported `^1.59.1`, verified on 1.59.1 and 1.63.0):
   - ≤1.62 sends `{ frame, action }`; 1.63+ sends a bare action with iframes embedded in the selector via ` >> internal:control=enter-frame >> `. `utils/codegen-data.ts::normalizeCodegenData` converts both to one shape.
   - Since 1.63 a context holds one recorder app, so the separate Inspector window is skipped (`supportsInspectorWithApi` → `options.inspectorWindow`).
