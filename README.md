@@ -194,6 +194,48 @@ With Playwright ≥1.63 only one recorder UI can be attached to a browser contex
 | `Playwright internal API _enableRecorder is not available` | The project's Playwright is older than 1.59.1 — update it, or run the recorder outside that project to use the bundled version |
 | Browser window doesn't fit the screen (e.g. over RDP) | Don't pass `--viewport-size` — by default the window is maximized and fits any screen. With a fixed size, pick one that fits, e.g. `--viewport-size=1024,640` |
 | No Inspector window | Expected with Playwright ≥1.63 — use the in-page recorder toolbar |
+| An old version runs after updating | See [Updating](#updating) below |
+
+### Updating
+
+`--version` prints the version of the copy that actually runs. If it is older than [the one on npm](https://www.npmjs.com/package/ai-ready-pw-codegen), find where the old copy comes from:
+
+```bash
+ai-ready-pw-codegen --version                # version that runs
+npm view ai-ready-pw-codegen version         # latest version your registry knows
+npm config get registry                      # registry npm uses here (a project .npmrc may override it)
+npm ls ai-ready-pw-codegen                   # installed in the current project?
+npm ls -g ai-ready-pw-codegen                # installed globally?
+where ai-ready-pw-codegen                     # Windows: which executable runs (macOS/Linux: which)
+```
+
+**Installed in the project** — `npx ai-ready-pw-codegen` without a version runs the copy pinned in `package-lock.json`. Update it there:
+
+```bash
+npm i -D ai-ready-pw-codegen@latest
+```
+
+**Installed globally** — `npm uninstall` without `-g` doesn't touch it:
+
+```bash
+npm uninstall -g ai-ready-pw-codegen
+npm i -g ai-ready-pw-codegen@latest
+```
+
+**Stale npx cache** — always pass a version to `npx`, or clear its cache (Windows: `%LocalAppData%\npm-cache\_npx`, macOS/Linux: `~/.npm/_npx`):
+
+```bash
+npx ai-ready-pw-codegen@latest <URL>
+npm cache clean --force
+```
+
+**Corporate npm proxy (Nexus, Artifactory)** — if `npm config get registry` is not `https://registry.npmjs.org/` and `npm view` shows an old version, the proxy serves cached metadata (Nexus keeps it for 24 hours by default, "Metadata max age"). Either wait, ask the proxy admin to run "Invalidate cache" on the npm proxy repository, or run the recorder straight from the official registry:
+
+```bash
+npx --registry=https://registry.npmjs.org/ ai-ready-pw-codegen@latest <URL>
+```
+
+Don't install into the project with `--registry=https://registry.npmjs.org/` — `package-lock.json` would then point to npmjs.org, and installs on machines or CI without internet access would break.
 
 ## Development
 
