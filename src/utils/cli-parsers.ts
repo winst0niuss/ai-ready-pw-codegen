@@ -1,6 +1,3 @@
-const DEFAULT_VIEWPORT_WIDTH = 1280;
-const DEFAULT_VIEWPORT_HEIGHT = 720;
-
 export interface ParsedCliArgs {
   url?: string;
   noScreenshots: boolean;
@@ -10,7 +7,8 @@ export interface ParsedCliArgs {
   har: boolean;
   outputBase: string;
   maxActions?: number;
-  viewportSize: { width: number; height: number };
+  // undefined — окно на весь экран, viewport = размер окна
+  viewportSize?: { width: number; height: number };
   screenshotQuality?: number;
   unknownFlags: string[];
 }
@@ -33,8 +31,8 @@ export function parseAndValidateUrl(raw: string): { url: string; needsProtocolFa
   return { url: raw, needsProtocolFallback: true };
 }
 
-export function parseViewportSize(raw: string | undefined): { width: number; height: number } {
-  if (!raw) return { width: DEFAULT_VIEWPORT_WIDTH, height: DEFAULT_VIEWPORT_HEIGHT };
+export function parseViewportSize(raw: string | undefined): { width: number; height: number } | undefined {
+  if (!raw) return undefined;
   const match = raw.match(/^(\d+),(\d+)$/);
   if (!match) {
     throw new Error(`Invalid --viewport-size: "${raw}" (expected format: 1280,720)`);
@@ -168,7 +166,7 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
     har: booleans.har,
     outputBase,
     maxActions,
-    viewportSize: parseViewportSize(viewportRaw),
+    ...(viewportRaw !== undefined && { viewportSize: parseViewportSize(viewportRaw) }),
     ...(screenshotQuality !== undefined && { screenshotQuality }),
     unknownFlags,
   };

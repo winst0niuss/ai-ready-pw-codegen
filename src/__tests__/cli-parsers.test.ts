@@ -31,8 +31,8 @@ describe('parseAndValidateUrl', () => {
 });
 
 describe('parseViewportSize', () => {
-  it('returns defaults when undefined', () => {
-    expect(parseViewportSize(undefined)).toEqual({ width: 1280, height: 720 });
+  it('returns undefined when not set (window-sized viewport)', () => {
+    expect(parseViewportSize(undefined)).toBeUndefined();
   });
 
   it('parses standard desktop size', () => {
@@ -86,6 +86,11 @@ describe('parseCliArgs', () => {
     expect(result.maxActions).toBe(10);
     expect(result.viewportSize).toEqual({ width: 1280, height: 720 });
     expect(result.screenshotQuality).toBe(75);
+  });
+
+  it('leaves viewport unset by default', () => {
+    const result = parseCliArgs(['example.com']);
+    expect(result.viewportSize).toBeUndefined();
   });
 
   it('supports separate form for viewport size', () => {

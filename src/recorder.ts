@@ -85,6 +85,8 @@ export class Recorder {
   private progressLineActive = false;
   // Значения, введённые в поля паролей, — вычищаются из всего, что пишется на диск
   private redactor = new SecretRedactor();
+  // Последний замер innerWidth/innerHeight — нужен, когда viewport не фиксирован
+  private measuredViewport?: { width: number; height: number };
 
   constructor(context: BrowserContext, page: Page, startUrl: string, options: RecorderOptions, needsProtocolFallback = false) {
     this.context = context;
@@ -224,6 +226,21 @@ export class Recorder {
       }
     } else {
       await this.page.goto(this.startUrl, { waitUntil: 'domcontentloaded' });
+    }
+    await this.measureViewport();
+  }
+
+  /** Запоминает текущий размер viewport; ошибки (страница закрыта) игнорирует */
+  private async measureViewport(): Promise<void> {
+    if (this.options.viewport) return;
+    try {
+      this.measuredViewport = await withTimeout(
+        this.page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })),
+        CAPTURE_TIMEOUT_MS,
+        'viewport measure',
+      );
+    } catch {
+      // Оставляем предыдущий замер
     }
   }
 
@@ -508,6 +525,9 @@ export class Recorder {
   }
 
   async finalize(): Promise<SessionMetadata> {
+    // Окно могли изменить по ходу записи — перезамеряем, пока страница жива
+    if (!this.page.isClosed()) await this.measureViewport();
+
     // Wait for queue to drain, but no longer than timeout
     let queueDrained = false;
     await Promise.race([
@@ -538,7 +558,8 @@ export class Recorder {
       endedAt: new Date().toISOString(),
       totalActions: this.actionIndex,
       browserType: 'chromium',
-      viewportSize: this.options.viewport,
+      viewportSize: this.options.viewport ?? this.measuredViewport,
+      viewportFixed: !!this.options.viewport,
     };
 
     console.log('');

@@ -117,13 +117,16 @@ export interface SessionMetadata {
   endedAt: string;
   totalActions: number;
   browserType: string;
-  viewportSize: { width: number; height: number };
+  // Фактический размер viewport; undefined, если замерить не удалось
+  viewportSize?: { width: number; height: number };
+  // true — размер задан через --viewport-size, false — зависел от окна
+  viewportFixed: boolean;
 }
 
 export interface RecorderOptions {
   outputDir: string;
   screenshots: boolean;
-  viewport: { width: number; height: number };
+  viewport?: { width: number; height: number }; // undefined — окно на весь экран
   noArchive?: boolean;
   maxActions?: number;
   captureConsole?: boolean;

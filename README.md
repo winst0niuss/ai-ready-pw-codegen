@@ -76,7 +76,7 @@ ai-ready-pw-codegen <URL> [options]
   --har                Also write a full network.har (all resources) for manual analysis
   --max-actions <N>    Stop after N actions
   --output-dir <path>  Output directory (default: ./recordings)
-  --viewport-size=W,H  Viewport size (default: 1280,720)
+  --viewport-size=W,H  Fixed viewport size (default: maximized window, viewport fits the screen)
   --jpeg [quality]     JPEG screenshot quality (default: 80). JPEG is the default format; use --no-screenshots to disable
 ```
 
@@ -190,7 +190,7 @@ With Playwright ≥1.63 only one recorder UI can be attached to a browser contex
 |---------|-----|
 | `Chromium for Playwright X.Y.Z is not installed` | Run the printed `npx playwright@X.Y.Z install chromium` — each Playwright version needs its own browser build, so a plain `npx playwright install` in another project may install a different one |
 | `Playwright internal API _enableRecorder is not available` | The project's Playwright is older than 1.59.1 — update it, or run the recorder outside that project to use the bundled version |
-| Browser window doesn't fit the screen (e.g. over RDP) | Pass a smaller viewport: `--viewport-size=1024,640` |
+| Browser window doesn't fit the screen (e.g. over RDP) | Don't pass `--viewport-size` — by default the window is maximized and fits any screen. With a fixed size, pick one that fits, e.g. `--viewport-size=1024,640` |
 | No Inspector window | Expected with Playwright ≥1.63 — use the in-page recorder toolbar |
 
 ## Development

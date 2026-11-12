@@ -7,12 +7,18 @@ export function writeAnalysisPrompt(outputDir: string, metadata: SessionMetadata
   const harLine = hasHar
     ? '└── network.har             ← full HAR (all resources) for manual analysis — do NOT load into context\n'
     : '';
+  const size = metadata.viewportSize
+    ? `${metadata.viewportSize.width}x${metadata.viewportSize.height}`
+    : 'unknown';
+  const viewportLine = metadata.viewportFixed
+    ? `${size} (fixed)`
+    : `${size} (browser window size, not fixed — do not pin it in tests)`;
   const prompt = `# AI-Ready PW Codegen Recording
 
 ## Session Info
 - **URL:** ${metadata.startUrl}
 - **Actions:** ${metadata.totalActions}
-- **Viewport:** ${metadata.viewportSize.width}x${metadata.viewportSize.height}
+- **Viewport:** ${viewportLine}
 - **Browser:** ${metadata.browserType}
 - **Started:** ${metadata.startedAt}
 - **Ended:** ${metadata.endedAt}

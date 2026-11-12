@@ -23,7 +23,7 @@ function printUsage() {
   console.log('  --har                Also write a full network.har (all resources, for manual analysis)');
   console.log('  --max-actions <N>    Stop after N actions');
   console.log('  --output-dir <path>  Output directory (default: ./recordings)');
-  console.log('  --viewport-size=W,H  Viewport size (default: 1280,720)');
+  console.log('  --viewport-size=W,H  Fixed viewport size (default: maximized window, viewport fits the screen)');
   console.log('  --jpeg [quality]     Screenshot quality for JPEG (default: 80); JPEG is the default format');
   console.log('  --help, -h           Show this help');
   console.log('  --version, -v        Show version');
@@ -102,7 +102,12 @@ async function main() {
 
   let browser: Browser;
   try {
-    browser = await playwright.chromium.launch({ headless: false });
+    // Без фиксированного viewport окно разворачивается на весь экран: так оно влезает
+    // в любой экран, включая RDP с масштабированием Windows
+    browser = await playwright.chromium.launch({
+      headless: false,
+      ...(!options.viewport && { args: ['--start-maximized'] }),
+    });
   } catch (err) {
     // Each Playwright version expects its own Chromium revision
     if (err instanceof Error && err.message.includes("Executable doesn't exist")) {
@@ -113,7 +118,8 @@ async function main() {
     throw err;
   }
   const context = await browser.newContext({
-    viewport: options.viewport,
+    // null (не undefined!) отключает эмуляцию — иначе Playwright подставит 1280x720
+    viewport: options.viewport ?? null,
     ...(options.har && { recordHar: { path: harPath, mode: 'full', content: 'embed' } }),
   });
   const page = await context.newPage();
