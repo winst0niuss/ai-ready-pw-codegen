@@ -212,7 +212,6 @@ With Playwright ≥1.63 only one recorder UI can be attached to a browser contex
 - Console logs and requests are captured only in the first tab; actions in popups and new tabs are still recorded with their snapshots
 - If an iframe can't be resolved (e.g. it disappears right after the click), the DOM snapshot is taken from the main page; such an action has no `frame` field and usually `target.missing: true`
 - A request is missing if its response body is still downloading when an action is processed (the recorder waits 0.5 s), or if no action follows the response — click something harmless before closing the browser
-- A noisy page makes a large recording: repeated console messages are stored as is. Use `--no-console` if you don't need them
 
 ## Troubleshooting
 

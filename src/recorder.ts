@@ -6,6 +6,7 @@ import { captureAccessibilityTree } from './snapshot/accessibility';
 import { captureTargetElement } from './snapshot/target-element';
 import { normalizeCodegenData } from './utils/codegen-data';
 import { startCodegen } from './utils/codegen-recorder';
+import { collapseConsoleLogs } from './utils/console-logs';
 import { SECRET_BINDING, SECRET_MARKER_SCRIPT, SECRET_MASK, SecretRedactor, isSecretField, maskSecretInCode } from './utils/secrets';
 import { writeScreenshot } from './utils/fs-helpers';
 import { JsonlWriter } from './utils/jsonl-writer';
@@ -451,7 +452,7 @@ export class Recorder {
     this.pendingConsoleLogs = [];
     this.actionNetworkRequests.push(...await this.drainNetworkRequests());
 
-    const consoleLogs = this.redactor.redactTelemetry(this.actionConsoleLogs);
+    const consoleLogs = collapseConsoleLogs(this.redactor.redactTelemetry(this.actionConsoleLogs));
     const networkRequests = this.redactor.redactTelemetry(this.actionNetworkRequests);
 
     const secretText = isSecret ? data.action.text : undefined;

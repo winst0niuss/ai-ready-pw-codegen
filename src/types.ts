@@ -2,6 +2,8 @@ export interface ConsoleLogEntry {
   level: 'log' | 'warn' | 'error' | 'info' | 'debug' | 'pageerror';
   text: string;
   timestamp: string;
+  // Сколько раз сообщение повторилось; нет поля — один раз
+  count?: number;
 }
 
 export interface BoundingBox {
