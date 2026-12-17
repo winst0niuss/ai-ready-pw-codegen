@@ -1,7 +1,7 @@
 # AI-Ready PW Codegen
 
 [![npm version](https://img.shields.io/npm/v/ai-ready-pw-codegen)](https://www.npmjs.com/package/ai-ready-pw-codegen)
-[![playwright](https://img.shields.io/badge/playwright-%5E1.59.1-45ba4b)](https://playwright.dev/)
+[![playwright](https://img.shields.io/badge/playwright-1.59.1%20–%201.66-45ba4b)](https://playwright.dev/)
 [![license](https://img.shields.io/npm/l/ai-ready-pw-codegen)](https://github.com/winst0niuss/ai-ready-pw-codegen/blob/main/LICENSE)
 
 <br>
@@ -197,13 +197,13 @@ See [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) and [docs/TEST_GUIDE.md](docs/TES
 ## How It Works
 
 1. Launches headed Chromium with Playwright's built-in codegen recorder UI
-2. Hooks into codegen events (`actionAdded`/`actionUpdated`) via internal `_enableRecorder` API
+2. Hooks into codegen events (`actionAdded`/`actionUpdated`) via Playwright's internal recorder API (`_enableRecorder`, since 1.64 `_startRecording`)
 3. On each action: captures accessibility tree + cleaned DOM + screenshot + console logs + XHR/fetch requests + target element snapshot with selector candidates
 4. Walks `framePath` for actions inside iframes — target element, DOM snapshot and selectors are captured from the correct frame
 5. Writes each action to `actions.jsonl`/`snapshots.jsonl` immediately — a crash costs at most the last action, not the session
 6. When the browser is closed, on Ctrl+C or at `--max-actions`: generates `SESSION.md`, copies the docs and archives everything into `.zip`
 
-Uses Playwright internal API (underscore-prefixed). Works with Playwright `^1.59.1` (verified on 1.59.1 and 1.63.0). If the recorder is started inside a project that has its own `playwright`, that version is used — together with the browsers already installed for it, so nothing is downloaded or changed. Otherwise the bundled Playwright is used. If Chromium for that version is not downloaded, the installed Google Chrome is used instead (then Microsoft Edge); pass `--channel chrome` / `--channel msedge` to always use an installed browser. If none is found, run `npx playwright@<version> install chromium` with the version printed in the error.
+Uses Playwright internal API (underscore-prefixed). Works with Playwright 1.59.1 – 1.66 (verified on 1.59.1, 1.63.0, 1.64.0 and 1.66.0); newer versions may change the internal API. If the recorder is started inside a project that has its own `playwright`, that version is used — together with the browsers already installed for it, so nothing is downloaded or changed. Otherwise the bundled Playwright is used. If Chromium for that version is not downloaded, the installed Google Chrome is used instead (then Microsoft Edge); pass `--channel chrome` / `--channel msedge` to always use an installed browser. If none is found, run `npx playwright@<version> install chromium` with the version printed in the error.
 
 With Playwright ≥1.63 only one recorder UI can be attached to a browser context, so the separate Inspector window is not opened — use the in-page recorder toolbar; every action is still printed to the console.
 
@@ -220,7 +220,8 @@ With Playwright ≥1.63 only one recorder UI can be attached to a browser contex
 | Problem | Fix |
 |---------|-----|
 | `Chromium for Playwright X.Y.Z is not installed, and neither Google Chrome nor Microsoft Edge was found` | Install Google Chrome, or run the printed `npx playwright@X.Y.Z install chromium` — each Playwright version needs its own browser build, so a plain `npx playwright install` in another project may install a different one |
-| `Playwright internal API _enableRecorder is not available` | The project's Playwright is older than 1.59.1 — update it, or run the recorder outside that project to use the bundled version |
+| `Playwright internal API _enableRecorder is not available` | Recorder 2.1.0 or older with Playwright 1.64+ — update the recorder to 2.2.0 |
+| `Playwright internal recorder API is not available` | The project's Playwright is outside the supported range (1.59.1 – 1.66) — run the recorder outside that project to use the bundled version |
 | Browser window doesn't fit the screen (e.g. over RDP) | Don't pass `--viewport-size` — by default the window is maximized and fits any screen. With a fixed size, pick one that fits, e.g. `--viewport-size=1024,640` |
 | No Inspector window | Expected with Playwright ≥1.63 — use the in-page recorder toolbar |
 | An old version runs after updating | See [Updating](#updating) below |

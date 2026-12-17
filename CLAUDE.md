@@ -30,10 +30,10 @@ Release: `bin` → `dist/main.js`, `prepublishOnly` builds. User-visible changes
 
 ### Playwright internals — the fragile part
 
-- Actions come from the **internal** `context._enableRecorder(..., { actionAdded, actionUpdated })` API with `recorderMode: 'api'`. It is untyped — accessed via `(context as any)`.
+- Actions come from an **internal**, untyped API, wrapped in `utils/codegen-recorder.ts`: `context._enableRecorder(..., { actionAdded, actionUpdated })` with `recorderMode: 'api'` up to 1.63, `context._startRecording({ language }, sink)` since 1.64 (the old one was removed). The API is picked by presence, not by version.
 - **Playwright is loaded at runtime** through `utils/playwright-loader.ts`: the `playwright` from the user's cwd project is preferred (so its installed browsers match), falling back to the bundled one. Import `playwright` only as `import type`; never import it for values directly.
 - **Browser launch** (`utils/browser-launcher.ts`): `--channel` launches only that installed browser; otherwise Playwright's Chromium, and if it is not downloaded for the loaded version — installed Chrome, then Edge.
-- **Version differences** (supported `^1.59.1`, verified on 1.59.1 and 1.63.0):
+- **Version differences** (supported `>=1.59.1 <1.67.0`, verified on 1.59.1, 1.63.0, 1.64.0 and 1.66.0; raise the upper bound only after a live check on the new version — a fresh install takes the newest one, not the one in `package-lock.json`):
   - ≤1.62 sends `{ frame, action }`; 1.63+ sends a bare action with iframes embedded in the selector via ` >> internal:control=enter-frame >> `. `utils/codegen-data.ts::normalizeCodegenData` converts both to one shape.
   - Since 1.63 a context holds one recorder app, so the separate Inspector window is skipped (`supportsInspectorWithApi` → `options.inspectorWindow`).
 

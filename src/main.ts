@@ -9,6 +9,7 @@ import { writeAnalysisPrompt } from './utils/analysis-prompt';
 import { RecorderOptions } from './types';
 import { parseAndValidateUrl, parseCliArgs } from './utils/cli-parsers';
 import { loadPlaywright, supportsInspectorWithApi } from './utils/playwright-loader';
+import { hasCodegenApi } from './utils/codegen-recorder';
 import { launchBrowser, isMissingExecutable } from './utils/browser-launcher';
 
 const FINALIZE_TIMEOUT_MS = 10000;
@@ -138,9 +139,9 @@ async function main() {
   });
   const page = await context.newPage();
 
-  if (typeof (context as any)._enableRecorder !== 'function') {
-    console.error(`❌ Playwright internal API _enableRecorder is not available (detected version: ${pwVersion}).`);
-    console.error('   This tool requires Playwright >=1.59.1 with the internal recorder API.');
+  if (!hasCodegenApi(context)) {
+    console.error(`❌ Playwright internal recorder API is not available (detected version: ${pwVersion}).`);
+    console.error('   Supported versions: 1.59.1 – 1.66. Run outside this project to use the bundled Playwright.');
     await browser.close();
     process.exit(1);
   }

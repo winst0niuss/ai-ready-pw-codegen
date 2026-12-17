@@ -5,6 +5,7 @@ import { getDomCleanerScript } from './snapshot/dom-cleaner';
 import { captureAccessibilityTree } from './snapshot/accessibility';
 import { captureTargetElement } from './snapshot/target-element';
 import { normalizeCodegenData } from './utils/codegen-data';
+import { startCodegen } from './utils/codegen-recorder';
 import { SECRET_BINDING, SECRET_MARKER_SCRIPT, SECRET_MASK, SecretRedactor, isSecretField, maskSecretInCode } from './utils/secrets';
 import { writeScreenshot } from './utils/fs-helpers';
 import { JsonlWriter } from './utils/jsonl-writer';
@@ -206,17 +207,10 @@ export class Recorder {
     }
 
     // Attach eventSink for action capture
-    await (this.context as any)._enableRecorder(
-      { mode: 'recording', language: 'playwright-test', recorderMode: 'api' },
-      {
-        actionAdded: (page: Page, data: unknown, code: string) => {
-          this.enqueueAction(page, normalizeCodegenData(data), code, false);
-        },
-        actionUpdated: (page: Page, data: unknown, code: string) => {
-          this.enqueueAction(page, normalizeCodegenData(data), code, true);
-        },
-      }
-    );
+    await startCodegen(this.context, {
+      actionAdded: (page, data, code) => this.enqueueAction(page, normalizeCodegenData(data), code, false),
+      actionUpdated: (page, data, code) => this.enqueueAction(page, normalizeCodegenData(data), code, true),
+    });
 
     // Auto-detect protocol: try http first, fall back to https
     if (this.needsProtocolFallback) {
