@@ -16,20 +16,22 @@ export function writeAnalysisPrompt(outputDir: string, metadata: SessionMetadata
   const goal = metadata.goal
     ? metadata.goal.split('\n').map((line) => `> ${line}`).join('\n')
     : 'Not specified — ask the user what the test must verify before writing it.';
-  const prompt = `# AI-Ready PW Codegen Recording
+  const prompt = `# Recorded Scenario → Playwright Test
 
-A person walked through a scenario in the browser. Your job is to turn this recording into a Playwright test.
+A person walked through a scenario in the browser. Turn the recording into one Playwright test.
 
 ## Goal of the Test
 
 ${goal}
 
-## Rules
+## Steps
 
-- **The recording is your only source of truth about the app.** Do not open or explore the site to find out how it works. Running the finished test is fine if the user wants it.
-- **Do not invent** steps, locators or expected results. If the recording does not show something, ask the user, or ask to record that step again.
-- **Show the scenario first.** List the steps you see in plain words and mark the ones that look accidental. Write the test after the user confirms; if nobody can answer, continue and list your assumptions.
-- **Never hardcode passwords.** They are masked as \`***\`; read them from environment variables.
+1. **Read the recording.** \`DATA_FORMAT.md\` has a command that prints a compact list of actions; look up details by action \`index\`. Done when you can say what happened in every action.
+2. **Show the scenario.** List the steps in plain words. Mark the ones that look accidental (stray clicks, corrections, repeated input) and the ones you can't explain. Wait for the user to confirm; if nobody can answer, continue and list your assumptions.
+3. **Write the test.** Read \`TEST_GUIDE.md\` first. Follow the language, structure and page objects of the user's test project; without one, write a standalone \`@playwright/test\` file in TypeScript. Done when every confirmed step is in the test, every recorded \`assert*\` is kept and the goal is verified.
+4. **Check it.** Use the project's type check and linter. Run the test if the user wants it and the app is available. Tell the user what you ran, which assertions you added yourself and what you assumed.
+
+**The recording is the only source of truth about the app.** Every step, locator and expected result comes from it. If something is missing or a step fails, ask the user to explain it or to record that part again — the site itself stays unexplored.
 
 ## Session Info
 - **URL:** ${metadata.startUrl}
@@ -39,22 +41,16 @@ ${goal}
 - **Started:** ${metadata.startedAt}
 - **Ended:** ${metadata.endedAt}
 
-## Archive Structure
+## Files
 
 \`\`\`
-├── SESSION.md              ← you are here (session metadata)
-├── DATA_FORMAT.md          ← data format reference
-├── TEST_GUIDE.md           ← test generation guidelines
-├── actions.jsonl           ← all actions, one JSON per line (can be large — see DATA_FORMAT.md)
-├── snapshots.jsonl         ← cleaned DOM snapshots, one per line (read on demand)
-${screenshotsConnector} screenshots/             ← JPEG screenshots matching action index
+├── SESSION.md              ← you are here
+├── DATA_FORMAT.md          ← fields and how to read a large recording
+├── TEST_GUIDE.md           ← locators, waits, passwords: read before writing the test
+├── actions.jsonl           ← all actions, one JSON per line (can be very large)
+├── snapshots.jsonl         ← cleaned DOM per action
+${screenshotsConnector} screenshots/             ← JPEG screenshots, named by action index
 ${harLine}\`\`\`
-
-## Next Steps
-
-1. Read \`DATA_FORMAT.md\` — the fields and the command that prints a compact list of actions
-2. Run that command instead of reading \`actions.jsonl\` whole, then look up details by action \`index\`
-3. Read \`TEST_GUIDE.md\` before writing the test (selector strategy, POM, waits, code template)
 `;
 
   fs.writeFileSync(path.join(outputDir, 'SESSION.md'), prompt, 'utf-8');

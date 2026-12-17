@@ -72,6 +72,15 @@ describe('writeAnalysisPrompt', () => {
     expect(content).toContain('ask the user');
   });
 
+  it('gives the whole workflow: read, confirm, write, check', () => {
+    writeAnalysisPrompt('/tmp/recording', metadata);
+    const content = (fs.writeFileSync as any).mock.calls[0][1] as string;
+    const order = ['Read the recording', 'Show the scenario', 'Write the test', 'Check it'].map((step) => content.indexOf(step));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(content).toContain('only source of truth');
+  });
+
   it('includes browser type', () => {
     writeAnalysisPrompt('/tmp/recording', metadata);
     const content = (fs.writeFileSync as any).mock.calls[0][1] as string;

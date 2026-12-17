@@ -1,23 +1,6 @@
-# Analyzing AI-Ready PW Codegen Recordings
+# Recording Format
 
-You are analyzing a recording from **AI-Ready PW Codegen** — an offline Playwright recorder.
-
-> Session metadata is in `SESSION.md` inside every archive.
-
-## Archive Structure
-
-```
-test-YYYY-MM-DDTHH-mm-ss-sssZ-xxxxxx/
-├── SESSION.md              ← start here (goal of the test, rules, session metadata)
-├── DATA_FORMAT.md          ← data format reference (this file)
-├── TEST_GUIDE.md           ← test generation guidelines
-├── actions.jsonl           ← all actions, one JSON per line
-├── snapshots.jsonl         ← cleaned DOM snapshots (read on demand)
-├── screenshots/
-│   ├── 001-navigate.jpg
-│   └── ...
-└── network.har             ← only with --har; full network dump, do NOT load into context
-```
+Start with `SESSION.md`: it has the goal of the test and the order of work. This file explains the data.
 
 ## Reading a recording economically
 
@@ -108,7 +91,7 @@ Each line is a JSON object — one user action with full page context:
 }
 ```
 
-Only the candidates that apply to the element are present. Use them instead of deriving locators from the DOM — see `TEST_GUIDE.md` for the priority order.
+Only the candidates that apply to the element are present. The priority order is in `TEST_GUIDE.md`.
 
 ### `frame` — iframe context
 
@@ -132,12 +115,3 @@ Read only when:
 - Accessibility tree doesn't have enough info about element structure
 - You need DOM hierarchy around an element
 - Looking for `data-testid` or other test attributes
-
-## Cross-Reference
-
-- `selectors` → ready locator candidates, no derivation needed
-- `target` → element identity, state, and ancestor chain for scoping
-- `accessibilityTree.ariaSnapshot` → semantic role and accessible name of surrounding elements
-- `snapshots.jsonl` (by `index`) → DOM hierarchy and test attributes
-- `screenshots/` → visual context
-- `action.codegenCode` → working Playwright code as starting point

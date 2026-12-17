@@ -174,24 +174,31 @@ DOM snapshots are large — separated from actions to save AI context window. Ea
 
 ## Using with AI
 
+You walk through the scenario, the AI writes the test from the recording without exploring the site.
+
+### With the skill (Claude Code and other agents that support `SKILL.md`)
+
+Install the package and copy the skill once (Claude Code reads `~/.claude/skills`; for another agent use its skills folder):
+
 ```bash
-# Keep the folder next to the archive, so there is nothing to unpack
+npm install -g ai-ready-pw-codegen@latest
+mkdir -p ~/.claude/skills
+cp -R "$(npm root -g)/ai-ready-pw-codegen/skills/record-test" ~/.claude/skills/
+```
+
+Then ask: *"I'll record the login scenario on https://your-app.com myself, write a test from it"*, or type `/record-test`. The agent starts the recorder, waits until you close the browser, shows you the steps it saw and writes the test after you confirm.
+
+### Without the skill
+
+```bash
 ai-ready-pw-codegen https://your-app.com --keep-dir --goal "User can log in and sees the dashboard"
 ```
 
-1. Walk through the scenario yourself. Use the recorder toolbar to add assertions for what the test must check.
+1. Walk through the scenario. Use the recorder toolbar to add assertions for what the test must check.
 2. Close the browser and copy the path printed after `📂 Folder:`.
-3. Give it to Claude Code, Cursor, Gemini CLI or another AI tool, for example:
+3. Tell the AI: `Read SESSION.md in <recording folder> and follow it.`
 
-```
-Read SESSION.md in <recording folder> and follow it: write a Playwright test for the recorded scenario.
-```
-
-`SESSION.md` already contains the goal and the rules for the AI: use only the recording, don't explore the site, list the steps and ask before writing, never hardcode passwords.
-
-Sending the recording to another machine or a web chat? Use the `.zip` instead.
-
-See [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) and [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for detailed instructions on how AI should process recordings and generate tests. Both files are automatically included in every archive.
+`SESSION.md` has the goal and the order of work; [DATA_FORMAT.md](docs/DATA_FORMAT.md) and [TEST_GUIDE.md](docs/TEST_GUIDE.md) are included in every recording. Sending it to another machine or a web chat? Use the `.zip`.
 
 ## How It Works
 
