@@ -457,8 +457,8 @@ export class Recorder {
     this.pendingConsoleLogs = [];
     this.actionNetworkRequests.push(...await this.drainNetworkRequests());
 
-    const consoleLogs = this.redactor.redact(this.actionConsoleLogs);
-    const networkRequests = this.redactor.redact(this.actionNetworkRequests);
+    const consoleLogs = this.redactor.redactTelemetry(this.actionConsoleLogs);
+    const networkRequests = this.redactor.redactTelemetry(this.actionNetworkRequests);
 
     const secretText = isSecret ? data.action.text : undefined;
     // fill/assertText присылают text, assertValue — value

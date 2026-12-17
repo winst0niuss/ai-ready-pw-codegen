@@ -42,10 +42,41 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** Секрет как есть и во всех видах, в которых он попадает в URL, тело формы и JSON. */
+function encodedForms(secret: string): string[] {
+  return [...new Set([
+    secret,
+    encodeURIComponent(secret),
+    // application/x-www-form-urlencoded: пробел → "+", "!" → "%21"
+    new URLSearchParams({ v: secret }).toString().slice('v='.length),
+    // Внутри JSON-строки: кавычки и обратные слэши экранированы
+    JSON.stringify(secret).slice(1, -1),
+  ])];
+}
+
+const byLengthDesc = (a: string, b: string) => b.length - a.length;
+
+// Дальше слово не продолжается: "Summ" не должно портить "Summary"
+const WORD_END = '(?![A-Za-z0-9])';
+// Это не имя поля: в `password=…` и `"password":…` слово password — не секрет
+const NOT_A_KEY = '(?!=|\\\\?"\\s*:)';
+// Текстовое поле со значением в ariaSnapshot: `- textbox "Пароль": "123"`
+const ARIA_TEXTBOX = /^(\s*- '?textbox(?: "(?:[^"\\]|\\.)*")?[^:\n]*: )("(?:[^"\\]|\\.)*"|[^"\n][^\n]*)$/gm;
+
+/** Playwright берёт значение в кавычки, если оно похоже на число или содержит спецсимволы. */
+function unquote(value: string): string {
+  try {
+    return String(value.startsWith('"') ? JSON.parse(value) : value);
+  } catch {
+    return value;
+  }
+}
+
 /**
  * Хранит введённые в поля паролей значения и вычищает их из всего, что уходит в архив.
  * Ключ — поле или действие: при вводе значение растёт ("p", "pa", "pas"…), секрет —
- * последнее. Промежуточные приложение тоже могло отправить или залогировать.
+ * последнее. Недонабранные ("admin" от "admin123") часто совпадают с обычными словами,
+ * поэтому в содержимом страницы их не трогаем — чистим только в логах и сети.
  */
 export class SecretRedactor {
   private secrets = new Map<string, string>();
@@ -54,44 +85,62 @@ export class SecretRedactor {
   remember(key: string, value: string): void {
     // Пустое значение (поле очистили) секрет не удаляет — он ещё может встретиться в
     // снимках, которые очередь обработает позже
-    if (value) this.secrets.set(key, value);
-    if (value.length >= MIN_SUBSTRING_LENGTH) this.typed.add(value);
+    if (!value) return;
+    this.secrets.set(key, value);
+    this.typed.add(value);
   }
 
   has(key: string): boolean {
     return this.secrets.has(key);
   }
 
+  /** Для содержимого страницы: действие, target, ARIA- и DOM-снимки. */
   redactString(text: string): string {
-    const current = new Set(this.secrets.values());
-    // Длинные первыми, чтобы секрет-префикс не разбил более длинный
-    const secrets = [...new Set([...current, ...this.typed])].sort((a, b) => b.length - a.length);
     let result = text;
-    for (const secret of secrets) {
+    // Длинные первыми, чтобы секрет-префикс не разбил более длинный
+    for (const secret of [...new Set(this.secrets.values())].sort(byLengthDesc)) {
       if (result === secret) return SECRET_MASK;
-      if (secret.length < MIN_SUBSTRING_LENGTH) {
-        // Короткий секрет как целое значение поля в ariaSnapshot: `- textbox "Пароль": 123`
-        result = result.replace(new RegExp(`(": )${escapeRegExp(secret)}$`, 'gm'), `$1${SECRET_MASK}`);
-        continue;
-      }
-      // Промежуточное значение вырезаем только целым словом: "Summ" не должно портить "Summary"
-      const tail = current.has(secret) ? '' : '(?![A-Za-z0-9])';
-      // Второй вариант — секрет в application/x-www-form-urlencoded теле
-      for (const form of new Set([secret, encodeURIComponent(secret)])) {
-        result = result.replace(new RegExp(escapeRegExp(form) + tail, 'g'), SECRET_MASK);
-      }
+      if (secret.length >= MIN_SUBSTRING_LENGTH) result = this.replaceAll(result, secret, WORD_END);
     }
-    return result;
+    // Целое значение поля прячем и короткое, и недонабранное: снимок мог быть снят посреди ввода
+    return result.replace(ARIA_TEXTBOX, (line, prefix: string, value: string) =>
+      this.typed.has(unquote(value)) || value === `"${SECRET_MASK}"` ? prefix + SECRET_MASK : line);
+  }
+
+  /** Для логов и сети: вычищает и недонабранные значения — приложение могло их отправить. */
+  redactTelemetry<T>(value: T): T {
+    const current = new Set(this.secrets.values());
+    const values = [...this.typed].sort(byLengthDesc);
+    return this.mapStrings(value, (text) => {
+      let result = text;
+      for (const secret of values) {
+        if (result === secret && (current.has(secret) || secret.length >= MIN_SUBSTRING_LENGTH)) return SECRET_MASK;
+        if (secret.length < MIN_SUBSTRING_LENGTH) continue;
+        result = this.replaceAll(result, secret, current.has(secret) ? '' : WORD_END + NOT_A_KEY);
+      }
+      return result;
+    });
   }
 
   /** Рекурсивно чистит строки в JSON-подобном значении. */
   redact<T>(value: T): T {
+    return this.mapStrings(value, (text) => this.redactString(text));
+  }
+
+  private replaceAll(text: string, secret: string, boundary: string): string {
+    return encodedForms(secret).reduce(
+      (result, form) => result.replace(new RegExp(escapeRegExp(form) + boundary, 'g'), SECRET_MASK),
+      text,
+    );
+  }
+
+  private mapStrings<T>(value: T, change: (text: string) => string): T {
     if (this.secrets.size === 0) return value;
-    if (typeof value === 'string') return this.redactString(value) as T;
-    if (Array.isArray(value)) return value.map((item) => this.redact(item)) as T;
+    if (typeof value === 'string') return change(value) as T;
+    if (Array.isArray(value)) return value.map((item) => this.mapStrings(item, change)) as T;
     if (value && typeof value === 'object') {
       return Object.fromEntries(
-        Object.entries(value).map(([key, item]) => [key, this.redact(item)]),
+        Object.entries(value).map(([key, item]) => [key, this.mapStrings(item, change)]),
       ) as T;
     }
     return value;

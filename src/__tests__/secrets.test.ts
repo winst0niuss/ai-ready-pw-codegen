@@ -39,12 +39,48 @@ describe('SecretRedactor', () => {
     expect(redactor.redactString('login=user&pwd=password1')).toBe('login=user&pwd=***');
   });
 
-  it('redacts values typed on the way to the final one, but only as whole words', () => {
+  it('redacts partially typed values in telemetry, but only as whole words', () => {
     const redactor = new SecretRedactor();
     for (const value of ['Summ', 'Summer2', 'Summer2026']) redactor.remember('field:1', value);
 
-    expect(redactor.redactString('/check?pw=Summ&x=1 typed Summer2')).toBe('/check?pw=***&x=1 typed ***');
-    expect(redactor.redactString('Summary of Summer2026')).toBe('Summary of ***');
+    expect(redactor.redactTelemetry([{ url: '/check?pw=Summ&x=1', text: 'typed Summer2' }]))
+      .toEqual([{ url: '/check?pw=***&x=1', text: 'typed ***' }]);
+    expect(redactor.redactTelemetry(['Summary of Summer2026'])).toEqual(['Summary of ***']);
+  });
+
+  it('does not mistake a field name for a partially typed password', () => {
+    const redactor = new SecretRedactor();
+    for (const value of ['password', 'password1']) redactor.remember('field:1', value);
+
+    expect(redactor.redactTelemetry(['login=bob&password=password1', '{"password":"password1"}', '{"password": "password"}']))
+      .toEqual(['login=bob&password=***', '{"password":"***"}', '{"password": "***"}']);
+  });
+
+  it('keeps page markup intact when a partially typed password matches an ordinary word', () => {
+    const redactor = new SecretRedactor();
+    for (const value of ['admin', 'admin123', 'password', 'password1']) redactor.remember('field:1', value);
+
+    expect(redactor.redact({ attributes: { type: 'password' }, text: 'admin panel' }))
+      .toEqual({ attributes: { type: 'password' }, text: 'admin panel' });
+    // Снимок мог быть снят посреди ввода — значение поля в нём всё же скрываем
+    expect(redactor.redactString('- textbox "Password": admin\n- text: admin'))
+      .toBe('- textbox "Password": ***\n- text: admin');
+  });
+
+  it('does not cut an ordinary word that starts with the current value', () => {
+    const redactor = new SecretRedactor();
+    redactor.remember('field:1', 'admi');
+
+    expect(redactor.redactString(".fill('admin')")).toBe(".fill('admin')");
+  });
+
+  it('redacts form-encoded and JSON-escaped forms of a secret', () => {
+    const redactor = new SecretRedactor();
+    redactor.remember('field:1', 'Zx9!k "Q\\7');
+
+    expect(redactor.redactString(new URLSearchParams({ login: 'bob', password: 'Zx9!k "Q\\7' }).toString()))
+      .toBe('login=bob&password=***');
+    expect(redactor.redactString(JSON.stringify({ p: 'Zx9!k "Q\\7' }))).toBe('{"p":"***"}');
   });
 
   it('redacts nested JSON bodies and console entries', () => {
@@ -77,6 +113,15 @@ describe('SecretRedactor', () => {
 
     expect(redactor.redactString('- textbox "Логин": 1$5\n- textbox "Пароль": 1$\n- text: 1$'))
       .toBe('- textbox "Логин": 1$5\n- textbox "Пароль": ***\n- text: 1$');
+  });
+
+  it('masks short and partially typed values in every ariaSnapshot textbox form', () => {
+    const redactor = new SecretRedactor();
+    for (const value of ['1', '12', '123']) redactor.remember('field:1', value);
+
+    // Так Playwright пишет поле с именем, без имени и с двоеточием в имени
+    expect(redactor.redactString('- textbox "P": "123"\n  - textbox: "12"\n- \'textbox "a: b"\': "123"\n- spinbutton "Qty": "1"'))
+      .toBe('- textbox "P": ***\n  - textbox: ***\n- \'textbox "a: b"\': ***\n- spinbutton "Qty": "1"');
   });
 
   it('keeps the secret when the field is cleared', () => {

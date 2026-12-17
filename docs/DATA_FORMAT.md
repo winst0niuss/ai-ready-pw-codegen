@@ -48,7 +48,7 @@ Each line is a JSON object — one user action with full page context:
 | `accessibilityTree` | `{ "ariaSnapshot": "<YAML>" }` — full page ARIA snapshot at action time (roles, accessible names, field values), the same format as `toMatchAriaSnapshot`. `{ "error": ... }` if the capture failed |
 | `screenshotFile` | Relative path to screenshot (or `null`) |
 | `consoleLogs` | Browser console messages since previous action (optional) |
-| `networkRequests` | XHR/fetch requests since previous action: `url`, `method`, `status`, `duration`, `requestBody`, `responseBody` (optional) |
+| `networkRequests` | XHR/fetch requests that completed since the previous action (for `fill` — during the whole typing), so a request triggered by this action may be listed in the **next** one: `url`, `method`, `status`, `duration`, `requestBody`, `responseBody` (optional) |
 
 ### `target` — the element that was acted on
 

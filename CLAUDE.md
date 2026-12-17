@@ -45,7 +45,7 @@ Release: `bin` → `dist/main.js`, `prepublishOnly` builds. User-visible changes
 - Each capture is wrapped in `withTimeout(..., CAPTURE_TIMEOUT_MS)`. Capture failures never block recording — the action is written with an error placeholder and marked yellow in the console.
 - Console logs and network responses accumulate between actions and are attached to the **next** processed action. They are listened to only on the first tab (`this.page`) — popups and new tabs are not captured.
 - `actionUpdated` rewrites the whole line, so logs and requests are kept per action (`actionConsoleLogs`, `actionNetworkRequests`) and reset only when the index changes.
-- **Password masking** (`utils/secrets.ts`): the queue can lag seconds behind the user, so secrets are not taken from it. An init script reports password-field values at input time via `exposeBinding` to `SecretRedactor`, which scrubs every string written to disk (action, target, a11y, DOM, console, network). Partially typed values (4+ chars) are scrubbed too, as whole words only. `network.har` is not scrubbed.
+- **Password masking** (`utils/secrets.ts`): the queue can lag seconds behind the user, so secrets are not taken from it. An init script reports password-field values at input time via `exposeBinding` to `SecretRedactor`, which scrubs every string written to disk (action, target, a11y, DOM, console, network). Partially typed values often equal ordinary words (`admin` from `admin123`, `password` from `password1`), so they are scrubbed only in console/network (`redactTelemetry`, 4+ chars, whole words) and as a textbox value in `ariaSnapshot` — never in DOM or target, or `type="password"` turns into `type="***"`. `network.har` is not scrubbed.
 
 ### Output durability
 
