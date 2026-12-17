@@ -27,13 +27,13 @@ npm install -g ai-ready-pw-codegen
 ai-ready-pw-codegen https://your-app.com
 ```
 
-A Chromium browser opens with Playwright's recorder UI. Interact with the page. Close the browser — the recording is archived automatically.
+Requires Node.js 18+. A Chromium browser opens with Playwright's recorder UI. Interact with the page, then close the browser (or press Ctrl+C) — the recording is archived automatically.
 
 ```
 🎭 AI-Ready PW Codegen
 🧩 Playwright 1.59.1 (/path/to/your-project/node_modules/playwright)
 🌐 URL: https://your-app.com
-📂 Output: ./recordings/test-2026-03-23T15-08-06
+📂 Output: /path/to/your-project/recordings/test-2026-03-23T15-08-06-123Z-a1b2c3
 
 🔴 Recording... Close the browser to stop.
 [001] navigate   → https://your-app.com
@@ -43,7 +43,7 @@ A Chromium browser opens with Playwright's recorder UI. Interact with the page. 
 [005] click      → button "Submit"
 
 🎬 Recorded 5 actions
-📦 Archive: ./recordings/test-2026-03-23T15-08-06.zip
+📦 Archive: /path/to/your-project/recordings/test-2026-03-23T15-08-06-123Z-a1b2c3.zip
 ✨ Done! Send the archive to AI for analysis. 🤖
 ```
 
@@ -60,8 +60,8 @@ What gets captured per action:
 - Accessibility tree (roles, names, states)
 - Cleaned DOM (test-relevant attributes only, max depth 30)
 - Screenshot
-- Console logs (errors, warnings)
-- XHR/fetch network requests and small text/JSON bodies
+- Console messages and uncaught page errors
+- XHR/fetch requests with text/JSON bodies (responses over 10,000 characters are dropped, only their size is kept)
 - Full codegen data (selector, position, modifiers, generated code)
 
 ## CLI Options
@@ -81,6 +81,8 @@ ai-ready-pw-codegen <URL> [options]
   --channel <name>     Use an installed browser: chrome, msedge, chrome-beta, ... (default: Playwright Chromium,
                        falling back to installed Chrome, then Edge, if it is not downloaded)
   --jpeg [quality]     JPEG screenshot quality (default: 80). JPEG is the default format; use --no-screenshots to disable
+  --help, -h           Show help
+  --version, -v        Show version
 ```
 
 URL protocol is auto-detected: tries `http://` first, falls back to `https://`. Explicit protocol (`http://...` or `https://...`) is used as-is.
@@ -100,9 +102,20 @@ recordings/test-YYYY-MM-DDTHH-mm-ss-sssZ-xxxxxx/
 └── network.har             # Only with --har — full network dump for manual analysis
 ```
 
-Passwords are masked: whatever is typed into a password field (`type="password"`, also after a "show password" toggle) is replaced with `***` in actions, generated code, snapshots, console logs and XHR/fetch bodies. `network.har` (`--har`) is a raw dump and is **not** masked — don't share it.
-
 Unless `--no-archive` is passed, this directory is zipped to `recordings/test-….zip` and then removed (add `--keep-dir` to keep both). If the archive turns out incomplete, the directory is kept instead — you never end up without a copy.
+
+### Passwords and sensitive data
+
+Whatever is typed into a password field (`type="password"`, also after a "show password" toggle) is replaced with `***` in actions, generated code, page URLs, snapshots, console logs and XHR/fetch data.
+
+**Not masked — check before sharing a recording:**
+
+- `network.har` (`--har`) is a raw dump with cookies, tokens and passwords
+- Screenshots: a password revealed with a "show password" toggle is visible in the picture
+- Tokens, emails, personal data and anything else that was not typed into a password field
+- In console logs and requests: passwords shorter than 4 characters, and the first 1–3 characters if the app logs or sends the password on every keystroke
+
+If a login is the beginning of the password (`admin` / `admin123`), it is masked in console logs and requests too.
 
 ### actions.jsonl
 
@@ -161,16 +174,23 @@ DOM snapshots are large — separated from actions to save AI context window. Ea
 ## Using with AI
 
 ```bash
-# 1. Record
-ai-ready-pw-codegen https://your-app.com
-
-# 2. Extract
-unzip recordings/test-*.zip
-
-# 3. Point AI to the directory
-# Claude Code / Cursor / Gemini CLI reads SESSION.md first,
-# then actions.jsonl → screenshots → generates tests
+# Keep the folder next to the archive, so there is nothing to unpack
+ai-ready-pw-codegen https://your-app.com --keep-dir
 ```
+
+1. Walk through the scenario yourself. Use the recorder toolbar to add assertions for what the test must check.
+2. Close the browser and copy the path printed after `📂 Folder:`.
+3. Give it to Claude Code, Cursor, Gemini CLI or another AI tool, for example:
+
+```
+Read SESSION.md in <recording folder> and write a Playwright test for the recorded scenario.
+Goal of the test: <what it must verify>.
+Use only the recording, do not open the site. First list the steps you see
+and ask me about anything unclear, then write the test.
+Take passwords from environment variables.
+```
+
+Sending the recording to another machine or a web chat? Use the `.zip` instead.
 
 See [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) and [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for detailed instructions on how AI should process recordings and generate tests. Both files are automatically included in every archive.
 
@@ -181,11 +201,19 @@ See [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) and [docs/TEST_GUIDE.md](docs/TES
 3. On each action: captures accessibility tree + cleaned DOM + screenshot + console logs + XHR/fetch requests + target element snapshot with selector candidates
 4. Walks `framePath` for actions inside iframes — target element, DOM snapshot and selectors are captured from the correct frame
 5. Writes each action to `actions.jsonl`/`snapshots.jsonl` immediately — a crash costs at most the last action, not the session
-6. On browser close: generates `SESSION.md`, copies the docs and archives everything into `.zip`
+6. When the browser is closed, on Ctrl+C or at `--max-actions`: generates `SESSION.md`, copies the docs and archives everything into `.zip`
 
 Uses Playwright internal API (underscore-prefixed). Works with Playwright `^1.59.1` (verified on 1.59.1 and 1.63.0). If the recorder is started inside a project that has its own `playwright`, that version is used — together with the browsers already installed for it, so nothing is downloaded or changed. Otherwise the bundled Playwright is used. If Chromium for that version is not downloaded, the installed Google Chrome is used instead (then Microsoft Edge); pass `--channel chrome` / `--channel msedge` to always use an installed browser. If none is found, run `npx playwright@<version> install chromium` with the version printed in the error.
 
 With Playwright ≥1.63 only one recorder UI can be attached to a browser context, so the separate Inspector window is not opened — use the in-page recorder toolbar; every action is still printed to the console.
+
+## Limitations
+
+- Chromium-based browsers only (Chromium, Chrome, Edge)
+- Console logs and requests are captured only in the first tab; actions in popups and new tabs are still recorded with their snapshots
+- If an iframe can't be resolved (e.g. it disappears right after the click), the DOM snapshot is taken from the main page; such an action has no `frame` field and usually `target.missing: true`
+- A request is missing if its response body is still downloading when an action is processed (the recorder waits 0.5 s), or if no action follows the response — click something harmless before closing the browser
+- A noisy page makes a large recording: repeated console messages are stored as is. Use `--no-console` if you don't need them
 
 ## Troubleshooting
 
