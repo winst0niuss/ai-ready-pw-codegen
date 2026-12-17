@@ -124,6 +124,15 @@ describe('SecretRedactor', () => {
       .toBe('- textbox "P": ***\n  - textbox: ***\n- \'textbox "a: b"\': ***\n- spinbutton "Qty": "1"');
   });
 
+  it('redacts a page URL only after the path', () => {
+    const redactor = new SecretRedactor();
+    redactor.remember('field:1', 'admin');
+
+    expect(redactor.redactUrl('http://app.test/admin/done?login=bob&password=admin#admin'))
+      .toBe('http://app.test/admin/done?login=bob&password=***#***');
+    expect(redactor.redactUrl('http://app.test/admin')).toBe('http://app.test/admin');
+  });
+
   it('keeps the secret when the field is cleared', () => {
     const redactor = new SecretRedactor();
     redactor.remember('field:1', 's3cret!');

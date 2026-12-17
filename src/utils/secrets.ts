@@ -107,6 +107,12 @@ export class SecretRedactor {
       this.typed.has(unquote(value)) || value === `"${SECRET_MASK}"` ? prefix + SECRET_MASK : line);
   }
 
+  /** Адрес страницы: форма могла уйти через GET. Путь не трогаем — в /admin это не пароль. */
+  redactUrl(url: string): string {
+    const queryStart = url.search(/[?#]/);
+    return queryStart === -1 ? url : url.slice(0, queryStart) + this.redactString(url.slice(queryStart));
+  }
+
   /** Для логов и сети: вычищает и недонабранные значения — приложение могло их отправить. */
   redactTelemetry<T>(value: T): T {
     const current = new Set(this.secrets.values());

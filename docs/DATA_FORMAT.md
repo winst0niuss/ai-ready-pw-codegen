@@ -92,7 +92,7 @@ Only the candidates that apply to the element are present. Use them instead of d
 
 ## Masked passwords
 
-Values typed into password fields are replaced with `***` in `action.value`, `action.codegenCode`, `target.attributes.value`, the accessibility tree, the DOM snapshot, console logs and network bodies. Such actions have `target.secret: true`. The real value is not in the recording — do not try to recover it.
+Values typed into password fields are replaced with `***` in `url`, `action.value`, `action.codegenCode`, `target.attributes.value`, the accessibility tree, the DOM snapshot, console logs and network requests. A `***` in a request may also be a login that the password starts with — take the login from its own `fill` action. Such actions have `target.secret: true`. The real value is not in the recording — do not try to recover it.
 
 ## snapshots.jsonl
 

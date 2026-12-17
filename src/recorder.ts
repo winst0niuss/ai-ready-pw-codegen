@@ -467,7 +467,7 @@ export class Recorder {
     const action: RecordedAction = {
       index,
       timestamp,
-      url,
+      url: this.redactor.redactUrl(url),
       action: {
         type: actionName,
         ...(selector && { selector }),
@@ -490,7 +490,7 @@ export class Recorder {
         ...(data.action.clickCount !== undefined && { clickCount: data.action.clickCount }),
       },
       ...(targetResult && { target: this.redactor.redact(targetResult.target), selectors: targetResult.selectors }),
-      ...(frameContext && { frame: frameContext }),
+      ...(frameContext && { frame: { ...frameContext, url: this.redactor.redactUrl(frameContext.url) } }),
       accessibilityTree: this.redactor.redact(accessibilityTree),
       screenshotFile,
       ...(consoleLogs.length > 0 && { consoleLogs }),
