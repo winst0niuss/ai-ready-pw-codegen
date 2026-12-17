@@ -452,13 +452,11 @@ export class Recorder {
       }
     }
 
-    // Всё накопленное с прошлого прохода добавляется к действию. Чистим от секретов
-    // сразу: redactor помнит только последнее значение поля
-    this.actionConsoleLogs.push(...this.redactor.redact(this.pendingConsoleLogs));
+    // Всё накопленное с прошлого прохода добавляется к действию; секреты вычищаются при записи
+    this.actionConsoleLogs.push(...this.pendingConsoleLogs);
     this.pendingConsoleLogs = [];
-    this.actionNetworkRequests.push(...this.redactor.redact(await this.drainNetworkRequests()));
+    this.actionNetworkRequests.push(...await this.drainNetworkRequests());
 
-    // И повторно перед записью: пароль мог стать известен позже
     const consoleLogs = this.redactor.redact(this.actionConsoleLogs);
     const networkRequests = this.redactor.redact(this.actionNetworkRequests);
 

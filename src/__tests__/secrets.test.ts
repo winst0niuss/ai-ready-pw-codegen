@@ -39,6 +39,14 @@ describe('SecretRedactor', () => {
     expect(redactor.redactString('login=user&pwd=password1')).toBe('login=user&pwd=***');
   });
 
+  it('redacts values typed on the way to the final one, but only as whole words', () => {
+    const redactor = new SecretRedactor();
+    for (const value of ['Summ', 'Summer2', 'Summer2026']) redactor.remember('field:1', value);
+
+    expect(redactor.redactString('/check?pw=Summ&x=1 typed Summer2')).toBe('/check?pw=***&x=1 typed ***');
+    expect(redactor.redactString('Summary of Summer2026')).toBe('Summary of ***');
+  });
+
   it('redacts nested JSON bodies and console entries', () => {
     const redactor = new SecretRedactor();
     redactor.remember('field:1', 's3cret!');

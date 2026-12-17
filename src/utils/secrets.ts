@@ -44,16 +44,18 @@ function escapeRegExp(text: string): string {
 
 /**
  * Хранит введённые в поля паролей значения и вычищает их из всего, что уходит в архив.
- * Ключ — поле или действие: при вводе значение растёт ("p", "pa", "pas"…), и
- * промежуточные префиксы не должны остаться в списке секретов.
+ * Ключ — поле или действие: при вводе значение растёт ("p", "pa", "pas"…), секрет —
+ * последнее. Промежуточные приложение тоже могло отправить или залогировать.
  */
 export class SecretRedactor {
   private secrets = new Map<string, string>();
+  private typed = new Set<string>();
 
   remember(key: string, value: string): void {
     // Пустое значение (поле очистили) секрет не удаляет — он ещё может встретиться в
     // снимках, которые очередь обработает позже
     if (value) this.secrets.set(key, value);
+    if (value.length >= MIN_SUBSTRING_LENGTH) this.typed.add(value);
   }
 
   has(key: string): boolean {
@@ -61,8 +63,9 @@ export class SecretRedactor {
   }
 
   redactString(text: string): string {
+    const current = new Set(this.secrets.values());
     // Длинные первыми, чтобы секрет-префикс не разбил более длинный
-    const secrets = [...this.secrets.values()].sort((a, b) => b.length - a.length);
+    const secrets = [...new Set([...current, ...this.typed])].sort((a, b) => b.length - a.length);
     let result = text;
     for (const secret of secrets) {
       if (result === secret) return SECRET_MASK;
@@ -71,9 +74,11 @@ export class SecretRedactor {
         result = result.replace(new RegExp(`(": )${escapeRegExp(secret)}$`, 'gm'), `$1${SECRET_MASK}`);
         continue;
       }
+      // Промежуточное значение вырезаем только целым словом: "Summ" не должно портить "Summary"
+      const tail = current.has(secret) ? '' : '(?![A-Za-z0-9])';
       // Второй вариант — секрет в application/x-www-form-urlencoded теле
       for (const form of new Set([secret, encodeURIComponent(secret)])) {
-        result = result.split(form).join(SECRET_MASK);
+        result = result.replace(new RegExp(escapeRegExp(form) + tail, 'g'), SECRET_MASK);
       }
     }
     return result;
