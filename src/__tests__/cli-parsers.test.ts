@@ -136,6 +136,13 @@ describe('parseCliArgs', () => {
     expect(result.url).toBe('example.com');
   });
 
+  it('keepDir is false by default and true with --keep-dir', () => {
+    expect(parseCliArgs(['example.com']).keepDir).toBe(false);
+    const result = parseCliArgs(['--keep-dir', 'example.com']);
+    expect(result.keepDir).toBe(true);
+    expect(result.unknownFlags).toEqual([]);
+  });
+
   it('har is false by default and true with --har', () => {
     expect(parseCliArgs(['example.com']).har).toBe(false);
     const result = parseCliArgs(['--har', 'example.com']);

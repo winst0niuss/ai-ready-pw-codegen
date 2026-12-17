@@ -71,6 +71,7 @@ ai-ready-pw-codegen <URL> [options]
 
   --no-screenshots     Disable screenshots
   --no-archive         Skip .zip creation
+  --keep-dir           Keep the recording folder next to the .zip (default: removed after zipping)
   --no-console         Disable console log capture
   --no-network         Disable XHR/fetch network capture
   --har                Also write a full network.har (all resources) for manual analysis
@@ -101,7 +102,7 @@ recordings/test-YYYY-MM-DDTHH-mm-ss-sssZ-xxxxxx/
 
 Passwords are masked: whatever is typed into a password field (`type="password"`, also after a "show password" toggle) is replaced with `***` in actions, generated code, snapshots, console logs and XHR/fetch bodies. `network.har` (`--har`) is a raw dump and is **not** masked — don't share it.
 
-Unless `--no-archive` is passed, this directory is zipped to `recordings/test-….zip` and then removed. If the archive turns out incomplete, the directory is kept instead — you never end up without a copy.
+Unless `--no-archive` is passed, this directory is zipped to `recordings/test-….zip` and then removed (add `--keep-dir` to keep both). If the archive turns out incomplete, the directory is kept instead — you never end up without a copy.
 
 ### actions.jsonl
 

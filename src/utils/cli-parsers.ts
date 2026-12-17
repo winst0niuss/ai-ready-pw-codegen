@@ -2,6 +2,7 @@ export interface ParsedCliArgs {
   url?: string;
   noScreenshots: boolean;
   noArchive: boolean;
+  keepDir: boolean; // оставить папку записи рядом с архивом
   noConsole: boolean;
   noNetwork: boolean;
   har: boolean;
@@ -58,6 +59,7 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
   const booleans = {
     noScreenshots: false,
     noArchive: false,
+    keepDir: false,
     noConsole: false,
     noNetwork: false,
     har: false,
@@ -100,6 +102,10 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
     }
     if (arg === '--no-archive') {
       booleans.noArchive = true;
+      continue;
+    }
+    if (arg === '--keep-dir') {
+      booleans.keepDir = true;
       continue;
     }
     if (arg === '--no-console') {
@@ -167,6 +173,7 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
     url,
     noScreenshots: booleans.noScreenshots,
     noArchive: booleans.noArchive,
+    keepDir: booleans.keepDir,
     noConsole: booleans.noConsole,
     noNetwork: booleans.noNetwork,
     har: booleans.har,

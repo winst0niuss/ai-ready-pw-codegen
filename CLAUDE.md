@@ -53,7 +53,7 @@ Release: `bin` → `dist/main.js`, `prepublishOnly` builds. User-visible changes
 - DOM snapshots go to a separate `snapshots.jsonl` to keep `actions.jsonl` small for AI context.
 - Shutdown can be triggered by context/page close, browser disconnect, SIGINT, SIGTERM or `--max-actions`; `finalize()` in `main.ts` is guarded by a flag and has a hard 10s timeout (queue drain: 5s).
 - With `--har`, the context must be closed before archiving (Playwright flushes HAR only on close).
-- The recording dir is deleted after zipping **only** if the archive has bytes and no warnings.
+- The recording dir is deleted after zipping **only** if the archive has bytes and no warnings, and `--keep-dir` is not set.
 
 ### Docs shipped to users
 

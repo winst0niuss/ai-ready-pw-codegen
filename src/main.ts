@@ -19,6 +19,7 @@ function printUsage() {
   console.log('Options:');
   console.log('  --no-screenshots     Disable screenshots');
   console.log('  --no-archive         Skip .zip creation');
+  console.log('  --keep-dir           Keep the recording folder next to the .zip (default: removed after zipping)');
   console.log('  --no-console         Disable console log capture');
   console.log('  --no-network         Disable XHR/fetch network capture');
   console.log('  --har                Also write a full network.har (all resources, for manual analysis)');
@@ -176,7 +177,10 @@ async function main() {
 
         // Исходники удаляем, только если архив заведомо целый: пустой zip или
         // пропущенные файлы означают, что удаление уничтожит единственную копию
-        if (bytes > 0 && warnings.length === 0) {
+        const complete = bytes > 0 && warnings.length === 0;
+        if (complete && parsedArgs.keepDir) {
+          console.log(`📂 Folder: ${outputDir}`);
+        } else if (complete) {
           await fs.promises.rm(outputDir, { recursive: true, force: true });
         } else {
           for (const warning of warnings) {
