@@ -18,6 +18,7 @@ function printUsage() {
   console.log('Usage: ai-ready-pw-codegen <URL> [options]');
   console.log('');
   console.log('Options:');
+  console.log('  --goal <text>        What the test must verify — passed to the AI in SESSION.md');
   console.log('  --no-screenshots     Disable screenshots');
   console.log('  --no-archive         Skip .zip creation');
   console.log('  --keep-dir           Keep the recording folder next to the .zip (default: removed after zipping)');
@@ -163,7 +164,7 @@ async function main() {
 
     try {
       const metadata = await recorder.finalize();
-      writeAnalysisPrompt(outputDir, metadata, options.har);
+      writeAnalysisPrompt(outputDir, { ...metadata, goal: parsedArgs.goal }, options.har);
       copyDocsToOutput(outputDir);
 
       // Closing the context flushes the HAR to disk; must happen before archiving.

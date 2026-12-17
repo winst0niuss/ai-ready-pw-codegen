@@ -69,6 +69,7 @@ What gets captured per action:
 ```
 ai-ready-pw-codegen <URL> [options]
 
+  --goal <text>        What the test must verify — passed to the AI in SESSION.md
   --no-screenshots     Disable screenshots
   --no-archive         Skip .zip creation
   --keep-dir           Keep the recording folder next to the .zip (default: removed after zipping)
@@ -91,7 +92,7 @@ URL protocol is auto-detected: tries `http://` first, falls back to `https://`. 
 
 ```
 recordings/test-YYYY-MM-DDTHH-mm-ss-sssZ-xxxxxx/
-├── SESSION.md              # AI reads this first — session metadata
+├── SESSION.md              # AI reads this first — goal, rules, session metadata
 ├── DATA_FORMAT.md          # Data format reference
 ├── TEST_GUIDE.md           # Test generation guidelines
 ├── actions.jsonl           # One action per line — primary data
@@ -175,7 +176,7 @@ DOM snapshots are large — separated from actions to save AI context window. Ea
 
 ```bash
 # Keep the folder next to the archive, so there is nothing to unpack
-ai-ready-pw-codegen https://your-app.com --keep-dir
+ai-ready-pw-codegen https://your-app.com --keep-dir --goal "User can log in and sees the dashboard"
 ```
 
 1. Walk through the scenario yourself. Use the recorder toolbar to add assertions for what the test must check.
@@ -183,12 +184,10 @@ ai-ready-pw-codegen https://your-app.com --keep-dir
 3. Give it to Claude Code, Cursor, Gemini CLI or another AI tool, for example:
 
 ```
-Read SESSION.md in <recording folder> and write a Playwright test for the recorded scenario.
-Goal of the test: <what it must verify>.
-Use only the recording, do not open the site. First list the steps you see
-and ask me about anything unclear, then write the test.
-Take passwords from environment variables.
+Read SESSION.md in <recording folder> and follow it: write a Playwright test for the recorded scenario.
 ```
+
+`SESSION.md` already contains the goal and the rules for the AI: use only the recording, don't explore the site, list the steps and ask before writing, never hardcode passwords.
 
 Sending the recording to another machine or a web chat? Use the `.zip` instead.
 

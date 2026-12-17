@@ -88,6 +88,13 @@ describe('parseCliArgs', () => {
     expect(result.screenshotQuality).toBe(75);
   });
 
+  it('parses --goal in both forms', () => {
+    expect(parseCliArgs(['--goal', 'User can log in', 'example.com']).goal).toBe('User can log in');
+    expect(parseCliArgs(['--goal=User can log in', 'example.com']).goal).toBe('User can log in');
+    expect(parseCliArgs(['example.com']).goal).toBeUndefined();
+    expect(() => parseCliArgs(['example.com', '--goal'])).toThrow('Missing value for --goal');
+  });
+
   it('parses --channel in both forms', () => {
     expect(parseCliArgs(['--channel', 'chrome', 'example.com']).channel).toBe('chrome');
     expect(parseCliArgs(['--channel=msedge', 'example.com']).channel).toBe('msedge');

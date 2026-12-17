@@ -10,8 +10,12 @@ Use the programming language that dominates the provided context or test system 
 
 ## Task
 
-1. **Analyze** — study the recorded steps, state screenshots, and DOM structure.
-2. **Generate** — write a test that exactly reproduces the scenario.
+1. **Goal** — take it from `SESSION.md`. If it is not specified, ask the user what the test must verify.
+2. **Scenario** — list the recorded steps in plain words. Mark what looks accidental (stray clicks, repeated input, hovers, corrections) and what is unclear. Wait for the user to confirm.
+3. **Generate** — write a test that reproduces the confirmed scenario and verifies the goal. Assertions recorded by the user are mandatory; if you add your own, base them on what the recording shows after the action and say which ones you added.
+4. **Check** — type-check the test. Run it only if the user wants it and the app is available.
+
+The recording is the only source of truth about the app: don't open or explore the site, and don't invent steps or locators. If a step fails or data is missing, ask the user to record it again instead of looking for a workaround on the site.
 
 ## Architecture (POM)
 
@@ -86,7 +90,7 @@ test.describe('User flow: [describe based on actions]', () => {
 
     await test.step('Fill login form', async () => {
       await page.getByLabel('Email').fill('user@example.com');
-      await page.getByLabel('Password').fill('password');
+      await page.getByLabel('Password').fill(process.env.USER_PASSWORD!); // never hardcode passwords
       await page.getByRole('button', { name: 'Sign in' }).click();
     });
 
@@ -98,6 +102,21 @@ test.describe('User flow: [describe based on actions]', () => {
 });
 ```
 
+## Waiting for a request
+
+`networkRequests` lists requests that completed since the previous action, so a request triggered by a click is often listed in the **next** action. It tells you what the app sends, not what the test must wait for.
+
+```ts
+// Right: the wait is registered before the click, the response can't be missed
+const responsePromise = page.waitForResponse((r) => r.url().includes('/api/data'));
+await page.getByRole('button', { name: 'Load' }).click();
+await responsePromise;
+
+// Wrong: the response may have already arrived — the test hangs until timeout
+await page.getByRole('button', { name: 'Load' }).click();
+await page.waitForResponse((r) => r.url().includes('/api/data'));
+```
+
 ## Guidelines
 
 - Use `@playwright/test` with `test.describe` and `test.step`
@@ -106,7 +125,8 @@ test.describe('User flow: [describe based on actions]', () => {
 - Skip redundant SPA navigations that are side effects of clicks
 - Merge consecutive `fill` + `press(Enter)` into logical steps
 - Check `consoleLogs` for errors that might indicate test-relevant failures
-- Use `networkRequests` to make waits explicit instead of arbitrary timeouts: `await page.waitForResponse(r => r.url().includes('/api/data'))`. Response bodies also show what the app expects — useful for `page.route()` mocks
+- Wait for what the user sees (`await expect(locator).toBeVisible()`), never for a fixed time. If the test has to wait for a request, start waiting **before** the action — see [Waiting for a request](#waiting-for-a-request)
+- Response bodies in `networkRequests` show what the app expects — useful for `page.route()` mocks
 - `target.state` tells you what to assert after an action (`checked`, `enabled`, `focused`); a `target.missing: true` means the element was not resolved at capture time — rely on the accessibility tree or DOM snapshot for that step
 - Actions with `target.secret: true` are password inputs with the value masked as `***` — read the password from an environment variable or the test system's config (e.g. `process.env.USER_PASSWORD`), never hardcode `***`
 - Check `SESSION.md` for viewport size — if it is marked `(fixed)`, add `test.use({ viewport: {...} })` only if it differs from Playwright's default 1280x720 and from the viewport in the project's `playwright.config`; a non-fixed viewport is just the recorder's window size — do not pin it

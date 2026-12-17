@@ -8,7 +8,7 @@ You are analyzing a recording from **AI-Ready PW Codegen** — an offline Playwr
 
 ```
 test-YYYY-MM-DDTHH-mm-ss-sssZ-xxxxxx/
-├── SESSION.md              ← start here (session metadata)
+├── SESSION.md              ← start here (goal of the test, rules, session metadata)
 ├── DATA_FORMAT.md          ← data format reference (this file)
 ├── TEST_GUIDE.md           ← test generation guidelines
 ├── actions.jsonl           ← all actions, one JSON per line
@@ -18,6 +18,34 @@ test-YYYY-MM-DDTHH-mm-ss-sssZ-xxxxxx/
 │   └── ...
 └── network.har             ← only with --har; full network dump, do NOT load into context
 ```
+
+## Reading a recording economically
+
+`actions.jsonl` can be hundreds of thousands of characters: every action carries a full accessibility tree and all console messages. Don't load it whole. Print a compact list first (run inside the recording folder):
+
+```bash
+node -e '
+for (const line of require("fs").readFileSync("actions.jsonl", "utf8").trim().split("\n")) {
+  const { index, url, action, target = {}, selectors, frame, consoleLogs = [], networkRequests = [] } = JSON.parse(line);
+  const errors = consoleLogs.filter((log) => log.level === "error" || log.level === "pageerror");
+  console.log(JSON.stringify({
+    index, url, type: action.type, value: action.value, code: action.codegenCode, selectors, frame,
+    secret: target.secret, missing: target.missing,
+    errors: [...new Set(errors.map((log) => log.text.slice(0, 200)))].slice(0, 5),
+    requests: networkRequests.map((r) => r.method + " " + r.url + " " + r.status),
+  }));
+}'
+```
+
+Then read single fields of single actions by `index` — for example, the accessibility tree after action 5:
+
+```bash
+node -e '
+const lines = require("fs").readFileSync("actions.jsonl", "utf8").trim().split("\n");
+console.log(lines.map((line) => JSON.parse(line)).find((a) => a.index === 5).accessibilityTree.ariaSnapshot);'
+```
+
+No Node.js or shell? Read the file line by line and skip `accessibilityTree` and `consoleLogs` until you need them.
 
 ## actions.jsonl
 

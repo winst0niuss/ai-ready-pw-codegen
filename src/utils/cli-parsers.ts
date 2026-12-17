@@ -10,6 +10,7 @@ export interface ParsedCliArgs {
   maxActions?: number;
   // undefined — окно на весь экран, viewport = размер окна
   viewportSize?: { width: number; height: number };
+  goal?: string; // что должен проверить тест — попадает в SESSION.md
   channel?: string; // установленный браузер: chrome, msedge, ...
   screenshotQuality?: number;
   unknownFlags: string[];
@@ -52,6 +53,7 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
   let outputBase = './recordings';
   let maxActions: number | undefined;
   let viewportRaw: string | undefined;
+  let goal: string | undefined;
   let channel: string | undefined;
   let screenshotQuality: number | undefined;
   const unknownFlags: string[] = [];
@@ -139,6 +141,10 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
       viewportRaw = hasEquals ? requireValue(flagName, inlineValue) : requireValue(flagName, args[++i]);
       continue;
     }
+    if (flagName === '--goal') {
+      goal = hasEquals ? requireValue(flagName, inlineValue) : requireValue(flagName, args[++i]);
+      continue;
+    }
     if (flagName === '--channel') {
       channel = hasEquals ? requireValue(flagName, inlineValue) : requireValue(flagName, args[++i]);
       continue;
@@ -180,6 +186,7 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
     outputBase,
     maxActions,
     ...(viewportRaw !== undefined && { viewportSize: parseViewportSize(viewportRaw) }),
+    ...(goal !== undefined && { goal }),
     ...(channel !== undefined && { channel }),
     ...(screenshotQuality !== undefined && { screenshotQuality }),
     unknownFlags,

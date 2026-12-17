@@ -58,6 +58,20 @@ describe('writeAnalysisPrompt', () => {
     expect(content).toContain('**Viewport:** unknown');
   });
 
+  it('puts the goal before the session info', () => {
+    writeAnalysisPrompt('/tmp/recording', { ...metadata, goal: 'User can log in\nand sees the dashboard' });
+    const content = (fs.writeFileSync as any).mock.calls[0][1] as string;
+    expect(content).toContain('> User can log in\n> and sees the dashboard');
+    expect(content.indexOf('User can log in')).toBeLessThan(content.indexOf('## Session Info'));
+  });
+
+  it('tells the AI to ask for the goal when it is not set', () => {
+    writeAnalysisPrompt('/tmp/recording', metadata);
+    const content = (fs.writeFileSync as any).mock.calls[0][1] as string;
+    expect(content).toContain('Not specified');
+    expect(content).toContain('ask the user');
+  });
+
   it('includes browser type', () => {
     writeAnalysisPrompt('/tmp/recording', metadata);
     const content = (fs.writeFileSync as any).mock.calls[0][1] as string;

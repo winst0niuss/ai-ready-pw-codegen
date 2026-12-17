@@ -121,6 +121,8 @@ export interface SessionMetadata {
   viewportSize?: { width: number; height: number };
   // true — размер задан через --viewport-size, false — зависел от окна
   viewportFixed: boolean;
+  // Что должен проверить тест (--goal)
+  goal?: string;
 }
 
 export interface RecorderOptions {
