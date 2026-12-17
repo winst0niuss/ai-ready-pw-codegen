@@ -76,6 +76,9 @@ export class Recorder {
   private pendingConsoleLogs: ConsoleLogEntry[] = [];
   // Network requests accumulated between actions
   private pendingNetworkPromises: Array<Promise<NetworkRequest | null>> = [];
+  // Логи и сеть текущего действия: actionUpdated перезаписывает его строку целиком
+  private actionConsoleLogs: ConsoleLogEntry[] = [];
+  private actionNetworkRequests: NetworkRequest[] = [];
   // Tracks request start time + post body by request object identity
   private requestDataMap = new Map<PWRequest, { startTime: number; timestamp: string; postData?: string }>();
   // Callback to stop on max-actions
@@ -346,6 +349,8 @@ export class Recorder {
     } else {
       this.actionIndex++;
       index = this.actionIndex;
+      this.actionConsoleLogs = [];
+      this.actionNetworkRequests = [];
     }
     this.lastActionIndex = index;
 
@@ -447,12 +452,15 @@ export class Recorder {
       }
     }
 
-    // Flush console logs accumulated since previous action
-    const consoleLogs = this.pendingConsoleLogs.length > 0 ? this.redactor.redact(this.pendingConsoleLogs) : undefined;
+    // Всё накопленное с прошлого прохода добавляется к действию. Чистим от секретов
+    // сразу: redactor помнит только последнее значение поля
+    this.actionConsoleLogs.push(...this.redactor.redact(this.pendingConsoleLogs));
     this.pendingConsoleLogs = [];
+    this.actionNetworkRequests.push(...this.redactor.redact(await this.drainNetworkRequests()));
 
-    // Drain network requests accumulated since previous action
-    const networkRequests = this.redactor.redact(await this.drainNetworkRequests());
+    // И повторно перед записью: пароль мог стать известен позже
+    const consoleLogs = this.redactor.redact(this.actionConsoleLogs);
+    const networkRequests = this.redactor.redact(this.actionNetworkRequests);
 
     const secretText = isSecret ? data.action.text : undefined;
     // fill/assertText присылают text, assertValue — value
@@ -487,7 +495,7 @@ export class Recorder {
       ...(frameContext && { frame: frameContext }),
       accessibilityTree: this.redactor.redact(accessibilityTree),
       screenshotFile,
-      ...(consoleLogs && { consoleLogs }),
+      ...(consoleLogs.length > 0 && { consoleLogs }),
       ...(networkRequests.length > 0 && { networkRequests }),
     };
 

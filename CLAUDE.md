@@ -44,7 +44,7 @@ Release: `bin` → `dist/main.js`, `prepublishOnly` builds. User-visible changes
 - Iframe actions: `resolveFrame` walks `framePath` to the real `Frame`; target/DOM capture run there, the a11y tree always from `page`. Any failure falls back to `page`.
 - Each capture is wrapped in `withTimeout(..., CAPTURE_TIMEOUT_MS)`. Capture failures never block recording — the action is written with an error placeholder and marked yellow in the console.
 - Console logs and network responses accumulate between actions and are attached to the **next** processed action. They are listened to only on the first tab (`this.page`) — popups and new tabs are not captured.
-- **Known bug:** every `processAction` call drains `pendingConsoleLogs` and network requests, so on `actionUpdated` the rewritten line loses what earlier versions of the same action had. Typing into a search box: its suggestion XHRs end up with `networkRequests` missing on the final `fill`. Fix by buffering per action index and clearing only when the index changes.
+- `actionUpdated` rewrites the whole line, so logs and requests are kept per action (`actionConsoleLogs`, `actionNetworkRequests`) and reset only when the index changes.
 - **Password masking** (`utils/secrets.ts`): the queue can lag seconds behind the user, so secrets are not taken from it. An init script reports password-field values at input time via `exposeBinding` to `SecretRedactor`, which scrubs every string written to disk (action, target, a11y, DOM, console, network). `network.har` is not scrubbed.
 
 ### Output durability
@@ -62,8 +62,8 @@ Release: `bin` → `dist/main.js`, `prepublishOnly` builds. User-visible changes
 ## Testing
 
 - Tests live in `src/__tests__/`, default environment `node`. Add `// @vitest-environment jsdom` for in-browser code (e.g. `dom-cleaner.test.ts`).
-- Only pure utilities and snapshot helpers are unit-tested. `main.ts`/`recorder.ts` need a live browser — verify recorder changes manually with `npx ts-node src/main.ts <URL>`.
+- Unit tests cover pure utilities, snapshot helpers and `Recorder` telemetry (`recorder-telemetry.test.ts` drives it with fake `page`/`context`). Everything else in `main.ts`/`recorder.ts` needs a live browser — verify recorder changes manually with `npx ts-node src/main.ts <URL>`.
 - **Live check without manual clicks:** a throwaway script (keep it outside the repo) serves a test page via `http.createServer`, creates `new Recorder(context, page, url, { inspectorWindow: false, screenshots: false, ... })` on headless Chromium and drives it with `page.click`/`keyboard.type` — codegen records these as user actions. Then `recorder.finalize()` and inspect `actions.jsonl`/`snapshots.jsonl`. Run from the repo root: `TS_NODE_PROJECT=tsconfig.json NODE_PATH=$PWD/node_modules npx ts-node --transpile-only -O '{"rootDir":"/"}' <script.ts>`.
-  - Typing without delays makes the queue lag by seconds — a useful stress mode (it exposed password leaks via `ariaSnapshot` and the `actionUpdated` bug above).
+  - Typing without delays makes the queue lag by seconds — a useful stress mode (it exposed password leaks via `ariaSnapshot` and telemetry loss on `actionUpdated`).
   - `page.setInputFiles` is recorded by codegen as `fill` with `C:\fakepath\…`; real file uploads can't be reproduced this way.
 - `snapshot/*` functions are passed to `page.evaluate()` — they must be self-contained (no closures over Node-side imports).
